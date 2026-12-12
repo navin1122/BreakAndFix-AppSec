@@ -28,9 +28,11 @@ def login():
         username = request.form["username"]
         password = request.form["password"]
         con = sqlite3.connect(DB)
-        # VULNERABLE: user input concatenated straight into the query (CWE-89)
-        query = f"SELECT * FROM users WHERE username='{username}' AND password='{password}'"
-        user = con.execute(query).fetchone()
+                # FIXED: parameterized query, input is never part of the SQL (CWE-89)
+        user = con.execute(
+            "SELECT * FROM users WHERE username = ? AND password = ?",
+            (username, password),
+        ).fetchone()
         con.close()
         if user:
             session["user_id"] = user[0]
