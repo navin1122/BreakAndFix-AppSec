@@ -1,9 +1,12 @@
+import os 
 import sqlite3
 from flask import Flask, request, render_template, session, redirect
 from markupsafe import escape
+from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 # VULNERABLE: hardcoded, guessable secret key (CWE-798)
-app.secret_key = "secret"
+# FIXED: secret key comes from the environment, or a random value, never hardcoded (CWE-798)
+app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(24).hex()
 DB = "users.db"
 
 
@@ -11,8 +14,9 @@ def init_db():
     con = sqlite3.connect(DB)
     con.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT, password TEXT)")
     con.execute("DELETE FROM users")
-    con.execute("INSERT INTO users (username, password) VALUES ('admin', 'admin123')")
-    con.execute("INSERT INTO users (username, password) VALUES ('alice', 'alicepass')")
+        # FIXED: store password hashes, never plaintext (CWE-256)
+    con.execute("INSERT INTO users (username, password) VALUES (?, ?)", ("admin", generate_password_hash("admin123")))
+    con.execute("INSERT INTO users (username, password) VALUES (?, ?)", ("alice", generate_password_hash("alicepass")))
     con.execute("CREATE TABLE IF NOT EXISTS profiles (user_id INTEGER, email TEXT, secret_note TEXT)")
     con.execute("DELETE FROM profiles")
     con.execute("INSERT INTO profiles VALUES (1, 'admin@corp.local', 'Admin note: server backup key is BK-9921')")
@@ -28,13 +32,11 @@ def login():
         username = request.form["username"]
         password = request.form["password"]
         con = sqlite3.connect(DB)
-                # FIXED: parameterized query, input is never part of the SQL (CWE-89)
         user = con.execute(
-            "SELECT * FROM users WHERE username = ? AND password = ?",
-            (username, password),
+            "SELECT * FROM users WHERE username = ?", (username,)
         ).fetchone()
         con.close()
-        if user:
+        if user and check_password_hash(user[2], password):
             session["user_id"] = user[0]
             session["username"] = user[1]
             msg = f"Welcome {user[1]}!"
