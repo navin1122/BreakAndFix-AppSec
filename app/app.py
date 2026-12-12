@@ -26,7 +26,16 @@ def login():
         con.close()
         msg = f"Welcome {user[1]}!" if user else "Invalid credentials"
     return render_template("login.html", msg=msg)
+@app.route("/search")
+def search():
+    q = request.args.get("q", "")
+    # VULNERABLE: user input goes straight into HTML (CWE-79)
+    return f"""
+    <h2>Results for: {q}</h2>
+    <form><input name="q"><button>Search</button></form>
+    """
 
 if __name__ == "__main__":
     init_db()
     app.run(debug=True)
+    
