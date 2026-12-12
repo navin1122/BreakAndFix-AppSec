@@ -30,3 +30,21 @@ Test users: `admin` / `admin123`, `alice` / `alicepass`
 
 ## Tools
 Python, Flask, SQLite
+
+## Screenshots
+
+### 1. SQL injection
+![SQLi exploit](docs/sqli-exploit.png)
+![SQLi fixed](docs/sqli-fixed.png)
+
+### 2. Reflected XSS
+![XSS exploit](docs/xss-exploit.png)
+![XSS fixed](docs/xss-fixed.png)
+
+### 3. IDOR
+![IDOR exploit](docs/idor-exploit.png)
+![IDOR fixed](docs/idor-fixed.png)
+
+### 4. Broken authentication
+![Auth exploit](docs/auth-exploit.jpg)
+![Auth fixed](docs/auth-fixed.png)
