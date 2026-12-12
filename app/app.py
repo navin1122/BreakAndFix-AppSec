@@ -10,6 +10,10 @@ def init_db():
     con.execute("DELETE FROM users")
     con.execute("INSERT INTO users (username, password) VALUES ('admin', 'admin123')")
     con.execute("INSERT INTO users (username, password) VALUES ('alice', 'alicepass')")
+    con.execute("CREATE TABLE IF NOT EXISTS profiles (user_id INTEGER, email TEXT, secret_note TEXT)")
+    con.execute("DELETE FROM profiles")
+    con.execute("INSERT INTO profiles VALUES (1, 'admin@corp.local', 'Admin note: server backup key is BK-9921')")
+    con.execute("INSERT INTO profiles VALUES (2, 'alice@corp.local', 'Alice note: my favourite colour is blue')")
     con.commit()
     con.close()
 
@@ -34,7 +38,17 @@ def search():
     <h2>Results for: {q}</h2>
     <form><input name="q"><button>Search</button></form>
     """
-
+@app.route("/profile/<int:user_id>")
+def profile(user_id):
+    con = sqlite3.connect(DB)
+    row = con.execute(
+        "SELECT email, secret_note FROM profiles WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    con.close()
+    # VULNERABLE: no check that the requester owns this profile (CWE-639)
+    if not row:
+        return "Profile not found", 404
+    return f"<h2>Profile {user_id}</h2><p>Email: {row[0]}</p><p>Note: {row[1]}</p>"
 if __name__ == "__main__":
     init_db()
     app.run(debug=True)
