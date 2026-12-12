@@ -62,12 +62,16 @@ def search():
 
 @app.route("/profile/<int:user_id>")
 def profile(user_id):
+    # FIXED: must be logged in, and can only view your own profile (CWE-639)
+    if "user_id" not in session:
+        return redirect("/login")
+    if session["user_id"] != user_id:
+        return "Forbidden: you can only view your own profile", 403
     con = sqlite3.connect(DB)
     row = con.execute(
         "SELECT email, secret_note FROM profiles WHERE user_id = ?", (user_id,)
     ).fetchone()
     con.close()
-    # VULNERABLE: no check that the requester owns this profile (CWE-639)
     if not row:
         return "Profile not found", 404
     return f"<h2>Profile {user_id}</h2><p>Email: {row[0]}</p><p>Note: {row[1]}</p>"
