@@ -1,6 +1,6 @@
 import sqlite3
 from flask import Flask, request, render_template, session, redirect
-
+from markupsafe import escape
 app = Flask(__name__)
 # VULNERABLE: hardcoded, guessable secret key (CWE-798)
 app.secret_key = "secret"
@@ -52,8 +52,8 @@ def me():
 
 @app.route("/search")
 def search():
-    q = request.args.get("q", "")
-    # VULNERABLE: user input goes straight into HTML (CWE-79)
+    # FIXED: escape user input before putting it in HTML (CWE-79)
+    q = escape(request.args.get("q", ""))
     return f"""
     <h2>Results for: {q}</h2>
     <form><input name="q"><button>Search</button></form>
